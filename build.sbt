@@ -45,6 +45,14 @@ lazy val root = (project in file("."))
       "org.http4s" %% "http4s-dsl" % "0.23.33",
       "org.http4s" %% "http4s-circe" % "0.23.33",
 
+      // Config
+      "com.github.pureconfig" %% "pureconfig-core"         % "0.17.7",
+      "com.github.pureconfig" %% "pureconfig-cats-effect"  % "0.17.7",
+
+      // Logs
+      "ch.qos.logback" % "logback-classic" % "1.5.19",
+      "org.typelevel.log4cats" %% "log4cats-slf4j" % "2.7.1",
+
       // Circe
       "io.circe" %% "circe-generic" % "0.14.14",
       "io.circe" %% "circe-parser" % "0.14.14",
