@@ -19,7 +19,8 @@ lazy val root = (project in file("."))
       "org.typelevel" %% "cats-core" % "2.13.0",
 
       // Cats Effect
-      "org.typelevel" %% "cats-effect" % "3.7.0",
+      "org.typelevel" %% "cats-effect" % "3.7.1",
+      "org.typelevel" %% "munit-cats-effect" % "2.2.1" % Test,
 
       // ZIO
       "dev.zio" %% "zio" % "2.1.26",
@@ -36,14 +37,22 @@ lazy val root = (project in file("."))
       "dev.zio" %% "zio-test-magnolia" % "2.1.26" % Test,
 
       // FS2
-      "co.fs2" %% "fs2-core" % "3.12.2",
-      "co.fs2" %% "fs2-io" % "3.12.2",
+      "co.fs2" %% "fs2-core" % "3.16.0",
+      "co.fs2" %% "fs2-io" % "3.16.0",
 
       // HTTP4s
-      "org.http4s" %% "http4s-ember-server" % "0.23.33",
-      "org.http4s" %% "http4s-ember-client" % "0.23.33",
-      "org.http4s" %% "http4s-dsl" % "0.23.33",
-      "org.http4s" %% "http4s-circe" % "0.23.33",
+      "org.http4s" %% "http4s-ember-server" % "0.23.39",
+      "org.http4s" %% "http4s-ember-client" % "0.23.39",
+      "org.http4s" %% "http4s-dsl" % "0.23.39",
+      "org.http4s" %% "http4s-circe" % "0.23.39",
+
+      // Config
+      "com.github.pureconfig" %% "pureconfig-core"         % "0.17.11",
+      "com.github.pureconfig" %% "pureconfig-cats-effect"  % "0.17.11",
+
+      // Logs
+      "ch.qos.logback" % "logback-classic" % "1.6.8",
+      "org.typelevel.log4cats" %% "log4cats-slf4j" % "2.7.1",
 
       // Circe
       "io.circe" %% "circe-generic" % "0.14.14",
