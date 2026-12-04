@@ -10,7 +10,7 @@ import scala.concurrent.duration.*
 
 
 class StreamService {
-  private val ResourcePath = "/data/gamlet-lozinskogo.txt"
+  private val ResourcePath = "/data/gamlet-pasternak.txt"
   private val ParamsError = "chunk, total и time должны быть положительными целыми числами"
 
   private def resourceStream(chunkSize: Int, totalSize: Int, intervalSec: Int): Stream[IO, Byte] =
