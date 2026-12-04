@@ -1,5 +1,5 @@
 package ru.otus.module3.cats.http4s.homework
-
+// Это учебное приложение из мануала https://http4s.org/v1/docs/service.html
 import cats.effect.IO
 import org.http4s.dsl.io.*
 import org.http4s.{EntityEncoder, HttpRoutes}
