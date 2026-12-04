@@ -39,8 +39,8 @@ object Main {
    */
   def httpApp(logResponseBody: Boolean = true): Resource[IO, HttpApp[IO]] =
     for {
-      counterService <- CounterService.make.toResource
       tweetService <- TweetService.make.toResource
+      counterService <- CounterService.make.toResource
       streamService <- StreamService.make.toResource
     } yield Logger.httpApp(true, logResponseBody)(
       Router(

@@ -15,7 +15,7 @@ class StreamService {
 
   private def resourceStream(chunkSize: Int, totalSize: Int, intervalSec: Int): Stream[IO, Byte] =
     readInputStream[IO](        // fs2.io
-      IO(Option(getClass.getResourceAsStream(ResourcePath))
+        IO(Option(getClass.getResourceAsStream(ResourcePath))
           .getOrElse(throw new RuntimeException(s"Файл $ResourcePath не найден в classpath"))),
         chunkSize = 8192,       // внутренний буфер чтения (фиксированный, не в контексте нашей задачи)
         closeAfterUse = true
@@ -24,7 +24,7 @@ class StreamService {
       .chunkN(chunkSize)        // Stream[IO, Chunk[Byte]] - куски данных для клиента (параметр :chunk)
       .evalMap { chunk =>
         IO.sleep(intervalSec.seconds) *>  // параметр :time
-          IO(logger.info(s"Отправлен кусок на ${chunk.size} байт")) *>
+          logger.info(s"Отправлен кусок на ${chunk.size} байт") *>
             IO.pure(chunk)
       }
       .unchunks   // Stream[IO, Chunk[Byte]] -> fs2.Stream[IO, Byte]
