@@ -35,6 +35,7 @@ object Main {
   /** Сборка всего приложения: сервисы + middleware.
    * Используется и сервером, и тестами (без запуска сервера).
    * logResponseBody — параметр под тесты: в них тела ответов в лог не нужны.
+   * Тесты здесь: src/test/scala/ru/otus/module3/cats/http4s/homework/SlowServiceSpec.scala
    */
   def httpApp(logResponseBody: Boolean = true): Resource[IO, HttpApp[IO]] =
     for {
