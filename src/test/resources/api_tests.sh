@@ -7,15 +7,30 @@
 set -u
 
 BASE_URL="${BASE_URL:-http://localhost:8080}"
-PHONE="+79001234567"
-ENCODED_PHONE="%2B79001234567"   # + в URL кодируем как %2B, чтобы не превратился в пробел
+PHONE_NUMBERS="7$(date +%s)"
+PREF="+"
+ENC_PREF="%2B"
+PHONE="${PREF}${PHONE_NUMBERS}"
+ENCODED_PHONE="${ENC_PREF}${PHONE_NUMBERS}"
 ID=""
 
 passed=0
 failed=0
 
-# ---------- служебные функции ----------
+# ─── Предупреждение перед запуском ───────────────────────
+printf 'Тестируем на рабочей базе (%s) (Y/N)? ' "$BASE_URL"
+read -r ANSWER
+case "$ANSWER" in
+  [yY]|[yY][eE][sS])
+    echo ">>> Подтверждено: тестируем $BASE_URL"
+    ;;
+  *)
+    echo ">>> Отмена."
+    exit 1
+    ;;
+esac
 
+# ---------- служебные функции ----------
 # print_result "название теста" "ожидаемый код" "фактический код" [тело]
 print_result() {
   local name="$1" expected="$2" actual="$3" body="${4:-}"
@@ -68,36 +83,39 @@ echo "Сервер отвечает (статус $PING)."
 
 section "1. POST / — создание записи (ожидаем 201)"
 CREATE_BODY='{"phone":"'"$PHONE"'","fio":"Иванов Иван Иванович","zipCode":"603000","address":"ул. Большая Покровская, 1"}'
-RESP=$(curl -s -X POST "$BASE_URL/" -H "Content-Type: application/json" -d "$CREATE_BODY")
-STATUS=$(echo "$RESP" | curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE_URL/" -H "Content-Type: application/json" -d "$CREATE_BODY")
-check "создание записи" "201" "$STATUS" "$RESP"
-
-# достаём id из ответа {"id":"..."}
-ID=$(echo "$RESP" | python3 -c "import sys,json
-try:
-    print(json.load(sys.stdin)['id'])
-except Exception:
-    print('')" 2>/dev/null)
-if [ -z "$ID" ]; then
-  echo "Не удалось извлечь id из ответа: $RESP"
-  echo "Дальнейшие проверки с id пропущены."
-fi
-
-section "2. GET /phone — список всех (ожидаем 200 и запись в списке)"
-RESP=$(curl -s -w "\n%{http_code}" "$BASE_URL/phone")
+echo ">>> создаём запись:"
+echo "$CREATE_BODY" | jq .
+RESP=$(curl -s -w "\n%{http_code}" -X POST "$BASE_URL/" -H "Content-Type: application/json" -d "$CREATE_BODY")
 STATUS=$(echo "$RESP" | tail -n 1)
 BODY=$(echo "$RESP" | sed '$d')
+echo ">>> сервер ответил (код $STATUS):"
+echo "$BODY" | jq .
+check "создание записи" "201" "$STATUS" "$BODY"
+
+
+section "2. GET /phone — список всех (ожидаем 200 и запись в списке)"
+REQUEST_URL="$BASE_URL/phone"
+printf '>>> curl -s -w "\\n%%{http_code}" "%s"\n' "$REQUEST_URL"
+RESP=$(curl -s -w "\n%{http_code}" "$REQUEST_URL")
+STATUS=$(echo "$RESP" | tail -n 1)
+BODY=$(echo "$RESP" | sed '$d')
+echo ">>> ответ (код $STATUS), всего записей: $(echo "$BODY" | jq length)"
+echo "$BODY" | jq .
 check "список всех записей" "200" "$STATUS" "$BODY"
-if echo "$BODY" | grep -q "$PHONE"; then
+if echo "$BODY" | jq -e --arg p "$PHONE" '.[] | select(.phone == $p)' > /dev/null; then
   passed=$((passed + 1)); echo "PASS  созданная запись есть в списке"
 else
   failed=$((failed + 1)); echo "FAIL  созданная запись НЕ найдена в списке"
 fi
 
 section "3. GET /phone/{phone} — поиск по телефону (ожидаем 200 и данные записи)"
-RESP=$(curl -s -w "\n%{http_code}" "$BASE_URL/phone/$ENCODED_PHONE")
+REQUEST_URL="$BASE_URL/phone/$ENCODED_PHONE"
+printf '>>> curl -s -w "\\n%%{http_code}" "%s"\n' "$REQUEST_URL"
+RESP=$(curl -s -w "\n%{http_code}" "$REQUEST_URL")
 STATUS=$(echo "$RESP" | tail -n 1)
 BODY=$(echo "$RESP" | sed '$d')
+echo ">>> ответ (код $STATUS):"
+echo "$BODY" | jq .
 check "поиск по телефону" "200" "$STATUS" "$BODY"
 if echo "$BODY" | grep -q "Иванов"; then
   passed=$((passed + 1)); echo "PASS  в записи найден fio=Иванов..."
@@ -109,7 +127,7 @@ if [ -n "$ID" ]; then
   section "4. PUT /phone/{id} — обновление (ожидаем 200)"
   STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X PUT "$BASE_URL/phone/$ID" \
     -H "Content-Type: application/json" \
-    -d '{"phone":"'"$PHONE"'","fio":"Петров Пётр Петрович","zipCode":"603155","address":"ул. Рождественская, 12"}')
+    -d '{"phone":"'"$ENCODED_PHONE"'","fio":"Петров Пётр Петрович","zipCode":"603155","address":"ул. Рождественская, 12"}')
   check "обновление записи" "200" "$STATUS"
 
   section "5. GET /phone/{phone} — проверка обновления (ожидаем Петров и новый адрес)"
@@ -135,7 +153,7 @@ check "поиск несуществующего" "404" "$STATUS"
 section "7. PUT /phone/{id} — несуществующий id (ожидаем 404)"
 STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X PUT "$BASE_URL/phone/00000000-0000-0000-0000-000000000000" \
   -H "Content-Type: application/json" \
-  -d '{"phone":"'"$PHONE"'","fio":"X","zipCode":"1","address":"Y"}')
+  -d '{"phone":"'"$ENCODED_PHONE"'","fio":"X","zipCode":"1","address":"Y"}')
 check "обновление несуществующего" "404" "$STATUS"
 
 section "8. DELETE /phone/{id} — несуществующий id (ожидаем 404)"
@@ -151,7 +169,7 @@ STATUS=$(post_status '')
 check "пустое тело" "400" "$STATUS"
 
 section "11. POST / — без обязательных полей (ожидаем 400)"
-STATUS=$(post_status '{"phone":"'"$PHONE"'"}')
+STATUS=$(post_status '{"phone":"'"$ENCODED_PHONE"'"}')
 check "нет поля fio" "400" "$STATUS"
 
 # ---------- 3. Очистка ----------

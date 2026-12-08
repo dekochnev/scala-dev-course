@@ -1,14 +1,17 @@
 package ru.otus.module4.phoneBook.api
 
 import io.circe.parser.decode
-import io.circe.syntax._
+import io.circe.syntax.*
 import ru.otus.module4.phoneBook.db.DataSource
 import ru.otus.module4.phoneBook.dto.PhoneRecordDTO
 import ru.otus.module4.phoneBook.services.PhoneBookService
 import ru.otus.module4.phoneBook.services.PhoneBookService.PhoneRecordNotFound
-import zio._
-import zio.http._
+import zio.*
+import zio.http.*
 import zio.http.codec.PathCodec.string
+
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 
 object PhoneBookAPI {
 
@@ -25,8 +28,9 @@ object PhoneBookAPI {
   val api: Routes[PhoneBookService.Service & DataSource, Response] =
     Routes(
       Method.GET / "phone" / string("phone") -> handler { (phone: String, _: Request) =>
+        val phoneDecoded = URLDecoder.decode(phone, StandardCharsets.UTF_8)  // "считай эти байты символами в UTF-8"
         PhoneBookService
-          .find(phone)
+          .find(phoneDecoded)
           .map(result => jsonResponse(result.asJson.noSpaces))
           .catchAll {
             case _: PhoneRecordNotFound => ZIO.succeed(Response.status(Status.NotFound))
