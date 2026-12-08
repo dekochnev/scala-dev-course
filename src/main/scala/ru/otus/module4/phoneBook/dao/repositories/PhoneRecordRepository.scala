@@ -13,6 +13,7 @@ object PhoneRecordRepository {
 
   trait Service {
     def find(phone: String): QIO[Option[PhoneRecord]]
+    def findById(id: String): QIO[Option[PhoneRecord]]
     def list(): QIO[List[PhoneRecord]]
     def insert(phoneRecord: PhoneRecord): QIO[Unit]
     def update(phoneRecord: PhoneRecord): QIO[Unit]
@@ -20,32 +21,46 @@ object PhoneRecordRepository {
   }
 
   final class ServiceImpl extends Service {
-    inline def phoneRecordSchema = quote {
-      querySchema[PhoneRecord]("PhoneRecord")
+    inline def phoneRecordSchema: Quoted[EntityQuery[PhoneRecord]] = quote {
+      querySchema[PhoneRecord]("\"PhoneRecord\"")
     }
 
     override def find(phone: String): QIO[Option[PhoneRecord]] =
-      db.Ctx
-        .run(phoneRecordSchema.filter(_.phone == lift(phone)).sortBy(_.phone).take(1))
+      db.Ctx.run(
+          phoneRecordSchema.filter(_.phone == lift(phone))
+            .sortBy(_.phone)
+            .take(1)
+        )
+        .map(_.headOption)
+
+    override def findById(id: String): QIO[Option[PhoneRecord]] =
+      db.Ctx.run(
+          phoneRecordSchema.filter(_.id == lift(id))
+        )
         .map(_.headOption)
 
     override def list(): QIO[List[PhoneRecord]] =
-      db.Ctx.run(phoneRecordSchema)
+      db.Ctx.run(phoneRecordSchema.sortBy(_.phone))
 
     override def insert(phoneRecord: PhoneRecord): QIO[Unit] =
-      db.Ctx.run(phoneRecordSchema.insertValue(lift(phoneRecord))).unit
+      db.Ctx.run(
+        phoneRecordSchema
+          .insertValue(lift(phoneRecord))
+      ).unit
 
     override def update(phoneRecord: PhoneRecord): QIO[Unit] =
-      db.Ctx
-        .run(
-          phoneRecordSchema
-            .filter(_.id == lift(phoneRecord.id))
-            .updateValue(lift(phoneRecord))
-        )
-        .unit
+      db.Ctx.run(
+        phoneRecordSchema
+          .filter(_.id == lift(phoneRecord.id))
+          .updateValue(lift(phoneRecord))
+      ).unit
 
     override def delete(id: String): QIO[Unit] =
-      db.Ctx.run(phoneRecordSchema.filter(_.id == lift(id)).delete).unit
+      db.Ctx.run(
+        phoneRecordSchema
+          .filter(_.id == lift(id))
+          .delete
+      ).unit
   }
 
   val live: ULayer[Service] =

@@ -20,7 +20,7 @@ object AddressRepository {
 
   final class ServiceImpl extends Service {
     inline def addressSchema = quote {
-      querySchema[Address]("Address")
+      querySchema[Address]("\"Address\"")
     }
 
     override def findBy(id: String): QIO[Option[Address]] =
@@ -35,7 +35,9 @@ object AddressRepository {
         .unit
 
     override def delete(id: String): QIO[Unit] =
-      db.Ctx.run(addressSchema.filter(_.id == lift(id)).delete).unit
+      db.Ctx
+        .run(addressSchema.filter(_.id == lift(id)).delete)
+        .unit
   }
 
   val live: ULayer[Service] =

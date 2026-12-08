@@ -2,35 +2,36 @@ package ru.otus.module4.phoneBook
 
 import io.circe._
 import io.circe.generic.semiauto._
-import ru.otus.module4.phoneBook.dao.entities.PhoneRecord
-
-import scala.util.{Failure, Success, Try}
+import ru.otus.module4.phoneBook.dao.entities.{Address, PhoneRecord}
 
 package object dto {
 
-    case class PhoneRecordDTO(phone: String, fio: String, zipCode: String, address: String)
+    final case class PhoneRecordDTO(phone: String, fio: String, zipCode: String, address: String)
 
-    object PhoneRecordDTO{
+    object PhoneRecordDTO {
         implicit val decoder: Decoder[PhoneRecordDTO] = deriveDecoder
         implicit val encoder: Encoder[PhoneRecordDTO] = deriveEncoder
 
-        def from(phoneRecord: PhoneRecord): PhoneRecordDTO = PhoneRecordDTO(
-            phoneRecord.phone,
-            phoneRecord.fio,
-            "",
-            ""
-        ) 
+        def from(phoneRecord: PhoneRecord, address: Option[Address]): PhoneRecordDTO = {
+            val a = address.getOrElse(Address("", "", ""))
+            PhoneRecordDTO(
+                phoneRecord.phone,
+                phoneRecord.fio,
+                a.zipCode,
+                a.streetAddress
+            )
+        }
     }
 
-    case class RecordId(id: Int)
+    final case class PhoneRecordResponse(
+                                          id: String,
+                                          phone: String,
+                                          fio: String,
+                                          zipCode: String,
+                                          address: String
+                                        )
 
-    object IdVar{
-        def unapply(str: String): Option[RecordId] = {
-            Try(str.toInt) match {
-                case Failure(_)                  => None
-                case Success(value) if value < 0 => None
-                case Success(value)              => Some(RecordId(value))
-            }
-        }
+    object PhoneRecordResponse {
+        implicit val encoder: Encoder[PhoneRecordResponse] = deriveEncoder
     }
 }

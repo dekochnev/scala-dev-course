@@ -24,7 +24,7 @@ object PhoneBookAPI {
 
   val api: Routes[PhoneBookService.Service & DataSource, Response] =
     Routes(
-      Method.GET / string("phone") -> handler { (phone: String, _: Request) =>
+      Method.GET / "phone" / string("phone") -> handler { (phone: String, _: Request) =>
         PhoneBookService
           .find(phone)
           .map(result => jsonResponse(result.asJson.noSpaces))
@@ -43,21 +43,34 @@ object PhoneBookAPI {
           .catchAll(error => ZIO.succeed(badRequest(error.getMessage)))
       },
 
-      Method.PUT / string("id") / string("addressId") -> handler {
-        (id: String, addressId: String, req: Request) =>
+      Method.PUT / "phone" / string("id") -> handler {
+        (id: String, req: Request) =>
           (for {
             body <- req.body.asString
             dto  <- ZIO.fromEither(decode[PhoneRecordDTO](body))
-            _    <- PhoneBookService.update(id, addressId, dto)
+            _    <- PhoneBookService.update(id, dto)
           } yield Response.ok)
-            .catchAll(error => ZIO.succeed(badRequest(error.getMessage)))
+            .catchAll {
+              case _: PhoneRecordNotFound => ZIO.succeed(Response.status(Status.NotFound))
+              case error                  => ZIO.succeed(badRequest(error.getMessage))
+            }
       },
 
-      Method.DELETE / string("id") -> handler { (id: String, _: Request) =>
+      Method.GET / "phone" -> handler { (_: Request) =>
+        PhoneBookService
+          .list()
+          .map(list => jsonResponse(list.asJson.noSpaces))
+          .catchAll(error => ZIO.succeed(badRequest(error.getMessage)))
+      },
+
+      Method.DELETE / "phone" / string("id") -> handler { (id: String, _: Request) =>
         PhoneBookService
           .delete(id)
           .as(Response.ok)
-          .catchAll(error => ZIO.succeed(badRequest(error.getMessage)))
+          .catchAll {
+            case _: PhoneRecordNotFound => ZIO.succeed(Response.status(Status.NotFound))
+            case error                  => ZIO.succeed(badRequest(error.getMessage))
+          }
       }
     )
 }

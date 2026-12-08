@@ -10,11 +10,11 @@ object DBTransactor {
 
   type DataSource = javax.sql.DataSource
 
-  object Ctx extends PostgresZioJdbcContext(NamingStrategy(Escape, Literal))
+  object Ctx extends PostgresZioJdbcContext(Escape)
 
   def hikariDS(config: Config): HikariDataSource = JdbcContextConfig(config).dataSource
 
-  def test: ZLayer[PostgreSQLContainer, Throwable, HikariDataSource] = ZLayer(
+  def test: ZLayer[PostgreSQLContainer, Throwable, DataSource] = ZLayer(
     for {
       pg <- ZIO.service[PostgreSQLContainer]
       config <- ZIO.attempt {
@@ -28,5 +28,8 @@ object DBTransactor {
       ds <- ZIO.attempt(new HikariDataSource(config))
     } yield ds
   )
+
+  def getDataSource(config: Config): ZIO[Any, Throwable, DataSource] =
+    ZIO.attempt(hikariDS(config))
 
 }
