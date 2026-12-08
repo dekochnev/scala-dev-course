@@ -1,4 +1,4 @@
-package module5
+package ru.otus.module5
 
 import zio.*
 import zio.stream.*

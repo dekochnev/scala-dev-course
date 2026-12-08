@@ -1,4 +1,4 @@
-package module5.zioeventsourcing
+package ru.otus.module5.zioeventsourcing
 
 import zio.*
 import java.time.Instant

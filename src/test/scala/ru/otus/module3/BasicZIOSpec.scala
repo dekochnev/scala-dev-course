@@ -1,4 +1,4 @@
-package module3
+package ru.otus.module3
 
 import ru.otus.module3.emailService.EmailAddress
 import ru.otus.module3.userService.{User, UserID}
