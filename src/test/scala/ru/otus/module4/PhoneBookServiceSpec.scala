@@ -20,17 +20,14 @@ object PhoneBookServiceSpec extends ZIOSpecDefault {
     )
 
   // ЕДИНЫЙ слой подготовки: миграция + чистка.
-  // Никаких >>>, никаких гонок. Порядок строго сверху вниз.
   private val prepareDb: ZLayer[PhoneBookService.Service & Config & DataSource, Throwable, Unit] =
     ZLayer.fromZIO {
       for {
-        // 1. Сначала миграция (создаёт таблицы)
+        // миграция создаёт таблицы
         _       <- LiquibaseService.migrate
-
-        // 2. Потом получаем список всех записей (их пока нет, но это безопасно)
+        // получаем список всех записей (их пока нет, но это безопасно)
         records <- list()
-
-        // 3. Удаляем всё, что нашли (на чистой базе это ничего, но на "грязной" — очистка)
+        // очистка или ничего (на пустой базе)
         _       <- ZIO.foreachDiscard(records)(r => delete(r.id))
       } yield ()
     }
@@ -42,15 +39,14 @@ object PhoneBookServiceSpec extends ZIOSpecDefault {
       PhoneRecordRepository.live,  // репозитории
       AddressRepository.live,
       PhoneBookService.live,       // сервис
-      prepareDb                    // этот слой требует Config & DataSource & Service,
-      // и make их все предоставит
+      prepareDb                    // этот слой требует Config & DataSource & Service, и make их все предоставит
     )
 
   override def spec: Spec[Any, Any] = suite("PhoneBookService")(
     test("create phone record") {
       val record = dto("+79001234569")
       for {
-        id       <- insert(record)
+        id <- insert(record)
         response <- find(record.phone)
       } yield assertTrue(
         response.id == id,
@@ -60,27 +56,26 @@ object PhoneBookServiceSpec extends ZIOSpecDefault {
         response.address == record.address
       )
     },
-    // ... остальные тесты без изменений ...
     test("find existing phone record") {
       val record = dto("+79001234570")
       for {
-        _        <- insert(record)
+        _ <- insert(record)
         response <- find(record.phone)
       } yield assertTrue(response.phone == record.phone)
     },
     test("update phone record") {
       val record = dto("+79001234571")
       for {
-        id       <- insert(record)
-        _        <- update(id, record.copy(fio = "Иванов Иван"))
+        id <- insert(record)
+        _ <- update(id, record.copy(fio = "Иванов Иван"))
         response <- find(record.phone)
       } yield assertTrue(response.fio == "Иванов Иван", response.id == id)
     },
     test("delete phone record") {
       val record = dto("+79001234572")
       for {
-        id      <- insert(record)
-        _       <- delete(id)
+        id <- insert(record)
+        _ <- delete(id)
         failure <- find(record.phone).flip
       } yield assertTrue(failure.isInstanceOf[PhoneRecordNotFound])
     },
@@ -91,7 +86,7 @@ object PhoneBookServiceSpec extends ZIOSpecDefault {
     test("list contains inserted record") {
       val record = dto("+79001234573")
       for {
-        _    <- insert(record)
+        _ <- insert(record)
         list <- list()
       } yield assertTrue(list.exists(_.phone == record.phone))
     }
