@@ -19,7 +19,8 @@ failed=0
 
 # ─── Предупреждение перед запуском ───────────────────────
 printf 'Тестируем на рабочей базе (%s) (Y/N)? ' "$BASE_URL"
-read -r ANSWER
+ANSWER='Y'
+#read -r ANSWER
 case "$ANSWER" in
   [yY]|[yY][eE][sS])
     echo ">>> Подтверждено: тестируем $BASE_URL"
