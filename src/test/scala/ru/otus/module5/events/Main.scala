@@ -1,3 +1,5 @@
+package ru.otus.module5.events
+
 import java.time.Instant
 import java.util.UUID
 
