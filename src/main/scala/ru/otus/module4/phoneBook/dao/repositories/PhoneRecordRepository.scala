@@ -1,9 +1,10 @@
 package ru.otus.module4.phoneBook.dao.repositories
 
-import io.getquill._
-import io.getquill.context.ZioJdbc._
+import io.getquill.*
+import io.getquill.context.ZioJdbc.*
 import ru.otus.module4.phoneBook.dao.entities.PhoneRecord
 import ru.otus.module4.phoneBook.db
+import db.Ctx.*
 import zio.{ULayer, ZLayer}
 
 object PhoneRecordRepository {

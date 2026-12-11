@@ -4,4 +4,3 @@ import zio.*
 
 object Main extends ZIOAppDefault:
   override def run = App.server
-

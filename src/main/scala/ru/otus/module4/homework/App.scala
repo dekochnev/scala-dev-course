@@ -1,10 +1,10 @@
 package ru.otus.module4.homework
 
-import ru.otus.module4.phoneBook.api.PhoneBookAPI
-import ru.otus.module4.phoneBook.configuration.{Api, Configuration}
-import ru.otus.module4.phoneBook.dao.repositories.{AddressRepository, PhoneRecordRepository}
-import ru.otus.module4.phoneBook.db.{DataSource, LiquibaseService}
-import ru.otus.module4.phoneBook.services.PhoneBookService
+//import ru.otus.module4.homework.api.UserAPI
+import ru.otus.module4.homework.configuration.*
+import ru.otus.module4.homework.dao.entity.User
+import ru.otus.module4.homework.dao.repository.*
+import ru.otus.module4.homework.db.{DataSource, LiquibaseService, zioDS}
 import zio.*
 import zio.http.*
 
@@ -20,16 +20,23 @@ object App:
   private val migration: ZLayer[Configuration & DataSource, Throwable, Unit] =
     ZLayer.fromZIO(LiquibaseService.migrate)
 
-  val server: ZIO[Scope, Throwable, Nothing] =
-    Server.serve(PhoneBookAPI.api).provide(
+/*  val server: ZIO[Scope, Throwable, Nothing] =
+    Server.serve(UserAPI.api).provide(
       Configuration.live,
-//      db.zioDS,
-//      migration,                  // таблицы готовы до старта сервера
-//      serverConfig,
-//      Server.live,
-//      PhoneRecordRepository.live,
-//      AddressRepository.live,
-//      PhoneBookService.live
-    )
-    // LiquibaseService.live, performMigration и liquibaseLayer — больше не используются здесь
+      db.zioDS,
+      migration,
+      serverConfig,
+      Server.live
+      UserRepository.live,
+    )*/
 
+  val server: ZIO[Any, Throwable, List[User]] =
+    ZIO.serviceWithZIO[UserRepository.Service] { repo =>
+        LiquibaseService.migrate *> repo.list()
+      }
+      .debug("users")
+      .provide(
+        Configuration.live,
+        zioDS,
+        UserRepository.live
+      )

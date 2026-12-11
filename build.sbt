@@ -1,13 +1,30 @@
 ThisBuild / version := "0.1.0-SNAPSHOT"
-
-ThisBuild / scalaVersion := "3.3.9"
-
+ThisBuild / scalaVersion := "3.9.0"
 Compile / run / fork := true
 Compile / run / connectInput := true
-Compile / run / javaOptions += "-Dconfig.resource=application-users.conf"
+Compile / run / javaOptions ++= Seq(
+  s"-Dconfig.resource=${sys.env.getOrElse("CONFIG_RESOURCE", "application-users.conf")}",
+  "-Dliquibase.duplicateFileMode=WARN"
+)
+
+addCommandAlias("runUsers",
+  """set Compile / run / javaOptions -= "-Dconfig.resource=application-users.conf"; set Compile / run / javaOptions += "-Dconfig.resource=application-users.conf"; runMain ru.otus.module4.homework.Main""")
+
+addCommandAlias("runPhoneBook",
+  """set Compile / run / javaOptions -= "-Dconfig.resource=application-users.conf"; set Compile / run / javaOptions += "-Dconfig.resource=application-phonebook.conf"; runMain ru.otus.module4.phoneBook.Main""")
+
+Test / fork := true
+Test / javaOptions ++= Seq(
+  "-Dconfig.resource=application-phonebook.conf",
+  "-Dliquibase.duplicateFileMode=WARN"
+)
+
 scalacOptions += "-source:future"
+scalacOptions += "-source:3.9-migration"
 
 val testcontainersScalaVersion = "0.44.1"
+
+libraryDependencySchemes += "dev.zio" %% "zio-json" % VersionScheme.Always
 
 lazy val root = (project in file("."))
   .settings(
@@ -29,6 +46,7 @@ lazy val root = (project in file("."))
       // ZIO
       "dev.zio" %% "zio" % "2.1.27",
       "dev.zio" %% "zio-interop-cats" % "23.1.0.15",
+      "dev.zio" %% "zio-json" % "1.1.0",
 
       // ZIO Config
       "dev.zio" %% "zio-config" % "4.1.3",

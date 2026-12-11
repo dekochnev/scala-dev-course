@@ -2,6 +2,12 @@
 <project version="4">
   <component name="ScalaCompilerConfiguration">
     <option name="separateProdTestSources" value="true" />
-    <profile name="sbt 1" modules="scala-dev-mooc-2026-04,scala-dev-mooc-2026-04.main,scala-dev-mooc-2026-04.test,scala-dev-mooc-2026-04_4668" />
+    <profile name="sbt 1" modules="scala-dev-mooc-2026-04,scala-dev-mooc-2026-04_4668" />
+    <profile name="sbt 2" modules="scala-dev-mooc-2026-04.main,scala-dev-mooc-2026-04.test">
+      <parameters>
+        <parameter value="-source:future" />
+        <parameter value="-source:3.9-migration" />
+      </parameters>
+    </profile>
   </component>
 </project>

@@ -1,4 +1,3 @@
-// PhoneBookService.scala
 package ru.otus.module4.phoneBook.services
 
 import ru.otus.module4.phoneBook.dao.entities.{Address, PhoneRecord}

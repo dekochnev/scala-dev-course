@@ -25,7 +25,7 @@ package object configuration {
             liquibase = LiquibaseConfig(
               changeLog =
                 if (c.hasPath("liquibase.changeLog")) c.getString("liquibase.changeLog")
-                else "db/changelog.xml"
+                else "db/changelog-phonebook.xml"
             )
           )
         }
