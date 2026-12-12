@@ -19,7 +19,7 @@ object PhonebookApiCurlSpec extends ZIOSpecDefault {
     }
   }
 
-  // Извлекает скрипт из resources во временный файл и делает исполняемым.
+  // Извлекает скрипт из resources во временный файл и делает исполняемым
   private def extractScript: ZIO[Any, Throwable, Path] = ZIO.attempt {
     val cl = getClass.getClassLoader
     val in = cl.getResourceAsStream(curlScript)
@@ -43,7 +43,7 @@ object PhonebookApiCurlSpec extends ZIOSpecDefault {
     }
 
   override def spec: Spec[Any, Any] = suite("ApiTestsScript")(
-    test("bash-скрипт phonebook_api_tests.sh проходит целиком") {
+    test(s"bash-скрипт $curlScript выполняется целиком") {
       for {
         script <- extractScript
         code <- runScript(script)
