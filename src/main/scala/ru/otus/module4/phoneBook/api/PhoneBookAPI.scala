@@ -10,9 +10,6 @@ import zio.*
 import zio.http.*
 import zio.http.codec.PathCodec.string
 
-import java.net.URLDecoder
-import java.nio.charset.StandardCharsets
-
 object PhoneBookAPI {
 
   private def jsonResponse(json: String, status: Status = Status.Ok): Response =
@@ -28,16 +25,14 @@ object PhoneBookAPI {
   val api: Routes[PhoneBookService.Service & DataSource, Response] =
     Routes(
       Method.GET / "phone" / string("phone") -> handler { (phone: String, _: Request) =>
-        val phoneDecoded = URLDecoder.decode(phone, StandardCharsets.UTF_8)  // "считай эти байты символами в UTF-8"
         PhoneBookService
-          .find(phoneDecoded)
+          .find(phone)
           .map(result => jsonResponse(result.asJson.noSpaces))
           .catchAll {
             case _: PhoneRecordNotFound => ZIO.succeed(Response.status(Status.NotFound))
-            case error                  => ZIO.succeed(badRequest(error.getMessage))
+            case error => ZIO.succeed(badRequest(error.getMessage))
           }
       },
-
       Method.POST / Root -> handler { (req: Request) =>
         (for {
           body   <- req.body.asString
@@ -46,7 +41,6 @@ object PhoneBookAPI {
         } yield jsonResponse(Map("id" -> result).asJson.noSpaces, Status.Created))
           .catchAll(error => ZIO.succeed(badRequest(error.getMessage)))
       },
-
       Method.PUT / "phone" / string("id") -> handler {
         (id: String, req: Request) =>
           (for {
@@ -56,24 +50,22 @@ object PhoneBookAPI {
           } yield Response.ok)
             .catchAll {
               case _: PhoneRecordNotFound => ZIO.succeed(Response.status(Status.NotFound))
-              case error                  => ZIO.succeed(badRequest(error.getMessage))
+              case error => ZIO.succeed(badRequest(error.getMessage))
             }
       },
-
       Method.GET / "phone" -> handler { (_: Request) =>
         PhoneBookService
           .list()
           .map(list => jsonResponse(list.asJson.noSpaces))
           .catchAll(error => ZIO.succeed(badRequest(error.getMessage)))
       },
-
       Method.DELETE / "phone" / string("id") -> handler { (id: String, _: Request) =>
         PhoneBookService
           .delete(id)
           .as(Response.ok)
           .catchAll {
             case _: PhoneRecordNotFound => ZIO.succeed(Response.status(Status.NotFound))
-            case error                  => ZIO.succeed(badRequest(error.getMessage))
+            case error => ZIO.succeed(badRequest(error.getMessage))
           }
       }
     )

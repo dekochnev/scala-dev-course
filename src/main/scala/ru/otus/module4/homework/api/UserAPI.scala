@@ -1,8 +1,6 @@
 package ru.otus.module4.homework
 package api
 
-import cats.Foldable.ops.toAllFoldableOps
-import cats.implicits.toFoldableOps
 import io.circe.parser.decode
 import io.circe.syntax.*
 import ru.otus.module4.homework.dao.entity.{Role, RoleCode, User}
@@ -14,8 +12,7 @@ import zio.*
 import zio.http.*
 import zio.http.codec.PathCodec.string
 
-import java.net.URLDecoder
-import java.nio.charset.StandardCharsets
+import java.sql.SQLException
 import java.util.UUID
 
 object UserAPI {
@@ -43,16 +40,17 @@ object UserAPI {
       // GET /user/find?lastName=... — поиск по фамилии (ДО /user/{id}!)
       Method.GET / "user" / "find" -> handler { (req: Request) =>
         req.queryParam("lastName") match {
-          case Some(lastName) =>
-            UserService
-              .findByLastName(lastName)
-              .map(dtos => jsonResponse(dtos.map(UserResponse.from).asJson.noSpaces))
-              .catchAll(error => ZIO.succeed(badRequest(error.getMessage)))
+          case Some(raw) =>
+            val lastName = java.net.URLDecoder.decode(raw, java.nio.charset.StandardCharsets.UTF_8)
+            ZIO.logInfo(s"lastName decoded = [$lastName]") *>
+              UserService
+                .findByLastName(lastName)
+                .map(dtos => jsonResponse(dtos.map(UserResponse.from).asJson.noSpaces))
+                .catchAll(error => ZIO.succeed(badRequest(error.getMessage)))
           case None =>
             ZIO.succeed(badRequest("query parameter 'lastName' is required"))
         }
       },
-
 
       // GET /user/{id} — один пользователь с ролями
       Method.GET / "user" / string("id") -> handler { (id: String, _: Request) =>
@@ -78,15 +76,30 @@ object UserAPI {
       },
 
       // PUT /user/{id} — обновление
+//      Method.PUT / "user" / string("id") -> handler { (id: String, req: Request) =>
+//        (for {
+//          body <- req.body.asString
+//          dto  <- ZIO.fromEither(decode[UserUpdateRequest](body))
+//          _ <- UserService.update(UserUpdateRequest.toEntity(id, dto))
+//        } yield Response.ok)
+//          .catchAll {
+//            case _: UserNotFound => ZIO.succeed(Response.status(Status.NotFound))
+//            case error           => ZIO.succeed(badRequest(error.getMessage))
+//          }
+//      },
+
+      // PUT /user/{id} — обновление
       Method.PUT / "user" / string("id") -> handler { (id: String, req: Request) =>
         (for {
           body <- req.body.asString
           dto  <- ZIO.fromEither(decode[UserUpdateRequest](body))
-          _ <- UserService.update(UserUpdateRequest.toEntity(id, dto))
+          _    <- UserService.update(UserUpdateRequest.toEntity(id, dto))
         } yield Response.ok)
           .catchAll {
-            case _: UserNotFound => ZIO.succeed(Response.status(Status.NotFound))
-            case error           => ZIO.succeed(badRequest(error.getMessage))
+            case e: SQLException if e.getMessage.contains("not found") =>
+              ZIO.succeed(Response.status(Status.NotFound))
+            case error =>
+              ZIO.succeed(badRequest(error.getMessage))
           }
       },
 

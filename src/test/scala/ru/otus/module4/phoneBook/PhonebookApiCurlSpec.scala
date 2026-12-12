@@ -1,10 +1,10 @@
-package ru.otus.module4
+package ru.otus.module4.phoneBook
 
 import zio.*
 import zio.test.*
 
-import java.nio.file.{Files, Path, StandardCopyOption}
 import java.nio.charset.StandardCharsets
+import java.nio.file.{Files, Path, StandardCopyOption}
 
 object PhonebookApiCurlSpec extends ZIOSpecDefault {
   val curlScript = "phonebook_api_tests.sh"

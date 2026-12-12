@@ -4,7 +4,10 @@ import io.getquill.*
 import io.getquill.context.ZioJdbc.*
 import ru.otus.module4.homework.dao.entity.*
 import ru.otus.module4.homework.db
+import ru.otus.module4.homework.services.UserService.UserNotFound
 import zio.*
+
+import java.sql.SQLException
 
 inline given userMeta: SchemaMeta[User] =
   schemaMeta[User]("users")   // колонки строятся через Ctx по стратегии SnakeCase
@@ -51,7 +54,13 @@ object UserRepository {
       run(liftQuery(users).foreach(u => query[User].insertValue(u))).as(users)
 
     def updateUser(user: User): QIO[Unit] =
-      run(query[User].filter(u => u.id == lift(user.id)).updateValue(lift(user))).unit
+      run(query[User].filter(u => u.id == lift(user.id)).updateValue(lift(user)))
+        .flatMap {
+          case 0L =>
+            ZIO.fail(new SQLException(s"User with id=${user.id} not found"))
+          case _ =>
+            ZIO.unit
+        }
 
     def deleteUser(user: User): QIO[Unit] =
       run(query[User].filter(u => u.id == lift(user.id)).delete).unit

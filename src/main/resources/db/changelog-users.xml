@@ -18,8 +18,16 @@
 
     <changeSet id="seed-roles" author="you">
         <insert tableName="roles">
-            <column name="code" value="manager"/>
-            <column name="name" value="Manager"/>
+            <column name="code" value="Manager"/>
+            <column name="name" value="Менеджер"/>
+        </insert>
+        <insert tableName="roles">
+            <column name="code" value="User"/>
+            <column name="name" value="Пользователь"/>
+        </insert>
+        <insert tableName="roles">
+            <column name="code" value="Admin"/>
+            <column name="name" value="Администратор"/>
         </insert>
     </changeSet>
 

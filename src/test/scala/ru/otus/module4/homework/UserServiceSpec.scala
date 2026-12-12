@@ -1,12 +1,13 @@
-package ru.otus.module4
+package ru.otus.module4.homework
 
 import ru.otus.module4.homework.configuration.{Config, Configuration}
 import ru.otus.module4.homework.dao.entity.{Role, RoleCode, User}
 import ru.otus.module4.homework.dao.repository.UserRepository
-import UserRepository.*
-import ru.otus.module4.homework.services.UserService
-import UserService.*
+import ru.otus.module4.homework.dao.repository.UserRepository.*
 import ru.otus.module4.homework.db.{DataSource, LiquibaseService}
+import ru.otus.module4.homework.services.UserService
+import ru.otus.module4.homework.services.UserService.*
+import ru.otus.module4.{DBTransactor, TestContainer}
 import zio.*
 import zio.test.*
 import zio.test.TestAspect.sequential
@@ -15,20 +16,14 @@ import java.util.UUID
 
 object UserServiceSpec extends ZIOSpecDefault {
 
-  private val users = List(
-    User(UUID.randomUUID().toString, scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString, scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString, scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString, scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString, scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString, scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString, scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString, scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString, scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString, scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120))
+  private def randStr(n: Int): String =
+    scala.util.Random.alphanumeric.take(n).mkString
+
+  val users = List.fill(10)(  // 10 разных результатов одного выражения
+    User(UUID.randomUUID().toString, randStr(15), randStr(30), scala.util.Random.nextInt(120))
   )
 
-  private val Manager = RoleCode("manager")
+  private val Manager = RoleCode("Manager")
   private val ManagerRole = Role(Manager.code, "Manager")
 
   // Очистка базы перед прогоном тестов
@@ -41,8 +36,8 @@ object UserServiceSpec extends ZIOSpecDefault {
       } yield ()
     }
 
-  private val testEnv: TaskLayer[UserRepository & UserService.UserService & DataSource] =
-    ZLayer.make[UserRepository & UserService.UserService & DataSource](
+  private val testEnv: TaskLayer[UserRepository & UserService.UserService & DataSource & Config] =
+    ZLayer.make[UserRepository & UserService.UserService & DataSource & Config](
       Configuration.live,
       TestContainer.postgres(),
       DBTransactor.test,
@@ -66,9 +61,7 @@ object UserServiceSpec extends ZIOSpecDefault {
         result      <- userService.listUsersDTO()
         target      = result.find(_.user.id == users.head.id)
       } yield assertTrue(
-        target.isDefined,
-        target.get.user == users.head,
-        target.get.roles == Set(ManagerRole)
+        target.isDefined && target.get.user == users.head && target.get.roles == Set(ManagerRole)
       )
     ),
     test("list users with role Manager should return entries")(
@@ -85,4 +78,5 @@ object UserServiceSpec extends ZIOSpecDefault {
       )
     )
   ).provideLayerShared(testEnv) @@ sequential
+
 }

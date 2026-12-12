@@ -1,4 +1,4 @@
-package ru.otus.module4
+package ru.otus.module4.phoneBook
 
 import ru.otus.module4.phoneBook.configuration.{Config, Configuration}
 import ru.otus.module4.phoneBook.dao.repositories.{AddressRepository, PhoneRecordRepository}

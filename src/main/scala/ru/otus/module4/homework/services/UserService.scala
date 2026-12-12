@@ -23,7 +23,6 @@ object UserService {
     def list(): ZIO[DataSource, Throwable, List[User]]
     def update(user: User): ZIO[DataSource, Throwable, User]
     def delete(user: User): ZIO[DataSource, Throwable, Long]
-//    def findByLastName(lastName: String): ZIO[DataSource, Throwable, List[User]]
     def findByLastName(lastName: String): ZIO[DataSource, Throwable, List[UserDTO]]
     def addUserWithRole(user: User, roleCode: RoleCode): ZIO[DataSource, Throwable, Unit]
     def listUsersDTO(): ZIO[DataSource, Throwable, List[UserDTO]]
@@ -45,7 +44,7 @@ object UserService {
 
   def update(user: User): ZIO[UserService & DataSource, Throwable, User] =
     ZIO.serviceWithZIO[UserService](_.update(user))
-
+  
   def delete(user: User): ZIO[UserService & DataSource, Throwable, Long] =
     ZIO.serviceWithZIO[UserService](_.delete(user))
 

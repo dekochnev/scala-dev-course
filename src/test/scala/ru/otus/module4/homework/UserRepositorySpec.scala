@@ -1,44 +1,48 @@
-package ru.otus.module4
+package ru.otus.module4.homework
 
+import ru.otus.module4.homework.configuration.{Config, Configuration}
 import ru.otus.module4.homework.dao.entity.{User, UserId}
 import ru.otus.module4.homework.dao.repository.UserRepository
-import UserRepository.*
-import ru.otus.module4.homework.configuration.Configuration
-import ru.otus.module4.homework.db.LiquibaseService
-import zio.test.Assertion.*
+import ru.otus.module4.homework.dao.repository.UserRepository.*
+import ru.otus.module4.homework.db.{DataSource, LiquibaseService}
+import ru.otus.module4.homework.services.UserService
+import ru.otus.module4.{DBTransactor, MigrationAspects, TestContainer}
 import zio.test.*
-import zio.{Random, ZIO}
+import zio.test.Assertion.*
+import zio.test.TestAspect.sequential
+import zio.{TaskLayer, ZIO, ZLayer}
 
 import java.util.UUID
 
 object UserRepositorySpec extends ZIOSpecDefault {
 
-  val dc = DBTransactor.Ctx
+  private def randStr(n: Int): String =
+    scala.util.Random.alphanumeric.take(n).mkString
 
-  val genName: Gen[Random & Sized, String] = Gen.asciiString
-  val genAge: Gen[Random, Int] = Gen.int(18, 120)
-  val genUuid: Gen[Random, UUID] = Gen.uuid
-
-  val genUser = for {
-    uuid <- genUuid
-    firstName <- genName
-    lastName <- genName
-    age <- genAge
-  } yield User(uuid.toString(), firstName, lastName, age)
-
-  val users = List(
-    User(UUID.randomUUID().toString(), scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString(), scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString(), scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString(), scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString(), scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString(), scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString(), scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString(), scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString(), scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120)),
-    User(UUID.randomUUID().toString(), scala.util.Random.nextString(15), scala.util.Random.nextString(30), scala.util.Random.nextInt(120))
+  val users = List.fill(10)(    // 10 разных результатов одного выражения
+    User(UUID.randomUUID().toString, randStr(15), randStr(30), scala.util.Random.nextInt(120))
   )
   val usersGen = Gen.fromIterable(users)
+
+  private val prepareDb: ZLayer[Config & UserService.Service & DataSource, Throwable, Unit] =
+    ZLayer.fromZIO {
+      for {
+        _ <- LiquibaseService.migrate
+        users <- UserService.list()
+        _ <- ZIO.foreachDiscard(users)(UserService.delete)
+      } yield ()
+    }
+
+  val testEnv: TaskLayer[UserRepository & UserService.Service & DataSource & Config] =
+    ZLayer.make[UserRepository & UserService.Service & DataSource & Config](
+      Configuration.live,
+      TestContainer.postgres(),
+      DBTransactor.test,
+      LiquibaseService.live,
+      UserRepository.live,
+      UserService.live,
+      prepareDb
+    )
 
   def spec = (suite("UserRepositorySpec")(
     test("метод list возвращает пустую коллекцию, на пустой базе")(
@@ -52,11 +56,11 @@ object UserRepositorySpec extends ZIOSpecDefault {
       checkAll(usersGen) { user =>
         for {
           userRepo <- ZIO.service[UserRepository]
-          user <- userRepo.createUser(user)
-          result <- userRepo.findUser(user.typedId)
+          userCreated <- userRepo.createUser(user)
+          result <- userRepo.findUser(userCreated.typedId)
             .some.mapError(_ => new Exception("fetch failed"))
-        } yield assert(user.id)(equalTo(result.id)) &&
-          assert(result.firstName)(equalTo(user.firstName))
+        } yield assert(userCreated.id)(equalTo(result.id)) &&
+          assert(result.firstName)(equalTo(userCreated.firstName))
       }
     ),
 
@@ -64,8 +68,8 @@ object UserRepositorySpec extends ZIOSpecDefault {
       checkAll(usersGen, Gen.uuid) { (user, id) =>
         for {
           userRepo <- ZIO.service[UserRepository]
-          user <- userRepo.createUser(user)
-          result <- userRepo.findUser(UserId(id.toString()))
+          created <- userRepo.createUser(user)  // в базе наш user
+          result <- userRepo.findUser(UserId(id.toString()))  // поиск случайного user (id = Gen.uuid)
         } yield assert(result)(isNone)
       }
     ),
@@ -104,11 +108,8 @@ object UserRepositorySpec extends ZIOSpecDefault {
       } yield assert(result.length)(equalTo(1)) &&
         assert(result.head.lastName)(equalTo(user.lastName))
     )
-  ) @@ MigrationAspects.migrateAndClean()).provideShared(
-    Configuration.live,
-    TestContainer.postgres(),
-    DBTransactor.test,
-    LiquibaseService.live,
-    UserRepository.live
-  ) @@ TestAspect.sequential
+
+  ) @@ MigrationAspects.migrateAndClean())
+    .provideLayerShared(testEnv) @@ sequential
+
 }

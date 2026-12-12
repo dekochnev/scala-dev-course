@@ -2,7 +2,6 @@ package ru.otus.module4.homework
 
 import ru.otus.module4.homework.api.UserAPI
 import ru.otus.module4.homework.configuration.*
-import ru.otus.module4.homework.dao.entity.User
 import ru.otus.module4.homework.dao.repository.*
 import ru.otus.module4.homework.db.{DataSource, LiquibaseService, zioDS}
 import ru.otus.module4.homework.services.UserService
@@ -24,9 +23,9 @@ object App:
   val server: ZIO[Scope, Throwable, Nothing] =
     Server.serve(UserAPI.api).provide(
       Configuration.live,
-      db.zioDS,
-      migration,
       serverConfig,
+      zioDS,
+      migration,
       Server.live,
       UserRepository.live,
       UserService.live

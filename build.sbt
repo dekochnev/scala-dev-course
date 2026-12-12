@@ -3,7 +3,6 @@ ThisBuild / scalaVersion := "3.9.0"
 Compile / run / fork := true
 Compile / run / connectInput := true
 Compile / run / javaOptions ++= Seq(
-  s"-Dconfig.resource=${sys.env.getOrElse("CONFIG_RESOURCE", "application-users.conf")}",
   "-Dliquibase.duplicateFileMode=WARN"
 )
 
@@ -11,12 +10,16 @@ addCommandAlias("runUsers",
   """set Compile / run / javaOptions -= "-Dconfig.resource=application-users.conf"; set Compile / run / javaOptions += "-Dconfig.resource=application-users.conf"; runMain ru.otus.module4.homework.Main""")
 
 addCommandAlias("runPhoneBook",
-  """set Compile / run / javaOptions -= "-Dconfig.resource=application-users.conf"; set Compile / run / javaOptions += "-Dconfig.resource=application-phonebook.conf"; runMain ru.otus.module4.phoneBook.Main""")
+  """set Compile / run / javaOptions -= "-Dconfig.resource=application-phonebook.conf"; set Compile / run / javaOptions += "-Dconfig.resource=application-phonebook.conf"; runMain ru.otus.module4.phoneBook.Main""")
 
+addCommandAlias("testPhoneBook",
+  """set Test / javaOptions -= "-Dconfig.resource=application-phonebook.conf"; set Test / javaOptions += "-Dconfig.resource=application-phonebook.conf"; testOnly ru.otus.module4.phoneBook.PhoneBookServiceSpec""")
+
+addCommandAlias("testPhoneBookCurl",
+  """set Test / javaOptions -= "-Dconfig.resource=application-phonebook.conf"; set Test / javaOptions += "-Dconfig.resource=application-phonebook.conf"; testOnly ru.otus.module4.phoneBook.PhonebookApiCurlSpec""")
 
 Test / fork := true
 Test / javaOptions ++= Seq(
-  // "-Dconfig.resource=application-phonebook.conf",
   "-Dconfig.resource=application-users.conf",
   "-Dliquibase.duplicateFileMode=WARN"
 )

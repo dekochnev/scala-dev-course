@@ -38,7 +38,7 @@ val zioDS: ZLayer[Configuration, Throwable, DataSource] =
 
 object LiquibaseService {
 
-  // Миграция без промежуточных слоёв: строит Liquibase из конфига и пула.
+  // Миграция без промежуточных слоёв: строит Liquibase из конфига и пула
   def migrate: RIO[Configuration & DataSource, Unit] =
     ZIO.scoped {
       for {
@@ -66,7 +66,7 @@ object LiquibaseService {
       } finally conn.close()
     }
 
-  // Слой-миграция: выполняется один раз при старте, до первых запросов.
+  // Слой-миграция: выполняется один раз при старте и до первых запросов
   val live: ZLayer[Configuration & DataSource, Throwable, Unit] =
     ZLayer(migrate)
 }
