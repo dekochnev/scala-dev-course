@@ -6,14 +6,25 @@ import zio.test.*
 import java.nio.file.{Files, Path, StandardCopyOption}
 import java.nio.charset.StandardCharsets
 
-object ApiTestsScriptSpec extends ZIOSpecDefault {
+object PhonebookApiCurlSpec extends ZIOSpecDefault {
+  val curlScript = "phonebook_api_tests.sh"
+
+  def splitFileName(fileName: String): (String, String) = {
+    val dotIndex = fileName.lastIndexOf('.')
+    if (dotIndex > 0) {
+      val (name, ext) = fileName.splitAt(dotIndex)
+      (name, ext) // ext уже содержит точку, например ".sh"
+    } else {
+      (fileName, "") // Если точки нет, суффикс пустой
+    }
+  }
 
   // Извлекает скрипт из resources во временный файл и делает исполняемым.
   private def extractScript: ZIO[Any, Throwable, Path] = ZIO.attempt {
     val cl = getClass.getClassLoader
-    val in = cl.getResourceAsStream("api_tests.sh")
-    require(in != null, "api_tests.sh не найден в resources — проверь, что он в src/test/resources")
-    val target = Files.createTempFile("api_tests", ".sh")
+    val in = cl.getResourceAsStream(curlScript)
+    require(in != null, s"$curlScript не найден в resources — проверь, что он в src/test/resources")
+    val target = (Files.createTempFile(_, _)).tupled(splitFileName(curlScript))
     Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING)
     in.close()
     target.toFile.setExecutable(true)
@@ -32,7 +43,7 @@ object ApiTestsScriptSpec extends ZIOSpecDefault {
     }
 
   override def spec: Spec[Any, Any] = suite("ApiTestsScript")(
-    test("bash-скрипт api_tests.sh проходит целиком") {
+    test("bash-скрипт phonebook_api_tests.sh проходит целиком") {
       for {
         script <- extractScript
         code <- runScript(script)
