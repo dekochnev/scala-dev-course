@@ -1,18 +1,18 @@
 package ru.otus.module4.homework
 package services
 
-import io.getquill.context.ZioJdbc.QIO
 import ru.otus.module4.homework.dao.entity.{Role, RoleCode, User, UserId}
 import ru.otus.module4.homework.dao.repository.UserRepository
-import ru.otus.module4.homework.db
 import ru.otus.module4.homework.db.DataSource
 import ru.otus.module4.homework.dto.UserDTO
 import zio.*
 
+import java.sql.SQLException
+
 object UserService {
 
   final case class UserNotFound(id: String)
-    extends RuntimeException(s"User record not found: $id")
+    extends SQLException(s"User with id=$id not found")
 
   type UserService = Service
 
@@ -21,7 +21,7 @@ object UserService {
     def createUsers(users: List[User]): ZIO[DataSource, Throwable, List[User]]
     def find(id: String): ZIO[DataSource, Throwable, Option[User]]
     def list(): ZIO[DataSource, Throwable, List[User]]
-    def update(user: User): ZIO[DataSource, Throwable, User]
+    def update(user: User): ZIO[DataSource, Throwable, Unit]
     def delete(user: User): ZIO[DataSource, Throwable, Long]
     def findByLastName(lastName: String): ZIO[DataSource, Throwable, List[UserDTO]]
     def addUserWithRole(user: User, roleCode: RoleCode): ZIO[DataSource, Throwable, Unit]
@@ -42,9 +42,9 @@ object UserService {
   def list(): ZIO[UserService & DataSource, Throwable, List[User]] =
     ZIO.serviceWithZIO[UserService](_.list())
 
-  def update(user: User): ZIO[UserService & DataSource, Throwable, User] =
+  def update(user: User): ZIO[UserService & DataSource, Throwable, Unit] =
     ZIO.serviceWithZIO[UserService](_.update(user))
-  
+
   def delete(user: User): ZIO[UserService & DataSource, Throwable, Long] =
     ZIO.serviceWithZIO[UserService](_.delete(user))
 
@@ -85,8 +85,8 @@ object UserService {
     override def list(): ZIO[DataSource, Throwable, List[User]] =
       userRepo.list()
 
-    override def update(user: User): ZIO[DataSource, Throwable, User] =
-      userRepo.updateUser(user).as(user) // репозиторий возвращает Unit — досыпаем результат
+    override def update(user: User): ZIO[DataSource, Throwable, Unit] =
+      userRepo.updateUser(user)
 
     override def delete(user: User): ZIO[DataSource, Throwable, Long] =
       userRepo.deleteUser(user).as(1L)

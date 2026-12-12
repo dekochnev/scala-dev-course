@@ -57,7 +57,7 @@ object UserRepository {
       run(query[User].filter(u => u.id == lift(user.id)).updateValue(lift(user)))
         .flatMap {
           case 0L =>
-            ZIO.fail(new SQLException(s"User with id=${user.id} not found"))
+            ZIO.fail(UserNotFound(user.id))
           case _ =>
             ZIO.unit
         }

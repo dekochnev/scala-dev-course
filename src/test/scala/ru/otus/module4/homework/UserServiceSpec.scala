@@ -24,7 +24,7 @@ object UserServiceSpec extends ZIOSpecDefault {
   )
 
   private val Manager = RoleCode("Manager")
-  private val ManagerRole = Role(Manager.code, "Manager")
+  private val ManagerRole = Role(Manager.code, "Менеджер")
 
   // Очистка базы перед прогоном тестов
   private val prepareDb: ZLayer[Config & UserService.Service & DataSource, Throwable, Unit] =

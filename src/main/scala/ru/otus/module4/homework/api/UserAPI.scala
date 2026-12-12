@@ -96,7 +96,7 @@ object UserAPI {
           _    <- UserService.update(UserUpdateRequest.toEntity(id, dto))
         } yield Response.ok)
           .catchAll {
-            case e: SQLException if e.getMessage.contains("not found") =>
+            case UserService.UserNotFound(_) =>
               ZIO.succeed(Response.status(Status.NotFound))
             case error =>
               ZIO.succeed(badRequest(error.getMessage))
