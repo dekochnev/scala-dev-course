@@ -35,6 +35,9 @@ final case class UserUpdateRequest(firstName: String, lastName: String, age: Int
 
 object UserUpdateRequest {
   implicit val decoder: Decoder[UserUpdateRequest] = deriveDecoder
+
+  def toEntity(id: String, req: UserUpdateRequest): User =
+    User(id, req.firstName, req.lastName, req.age)
 }
 
 // Назначение роли пользователю.

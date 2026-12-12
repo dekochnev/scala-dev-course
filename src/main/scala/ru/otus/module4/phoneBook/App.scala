@@ -24,12 +24,11 @@ object App {
     Server.serve(PhoneBookAPI.api).provide(
       Configuration.live,
       db.zioDS,
-      migration,                  // таблицы готовы до старта сервера
+      migration,
       serverConfig,
       Server.live,
       PhoneRecordRepository.live,
       AddressRepository.live,
       PhoneBookService.live
     )
-    // LiquibaseService.live, performMigration и liquibaseLayer — больше не используются здесь
 }

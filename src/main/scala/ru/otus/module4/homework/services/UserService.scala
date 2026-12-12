@@ -1,6 +1,7 @@
 package ru.otus.module4.homework
 package services
 
+import io.getquill.context.ZioJdbc.QIO
 import ru.otus.module4.homework.dao.entity.{Role, RoleCode, User, UserId}
 import ru.otus.module4.homework.dao.repository.UserRepository
 import ru.otus.module4.homework.db
@@ -22,7 +23,8 @@ object UserService {
     def list(): ZIO[DataSource, Throwable, List[User]]
     def update(user: User): ZIO[DataSource, Throwable, User]
     def delete(user: User): ZIO[DataSource, Throwable, Long]
-    def findByLastName(lastName: String): ZIO[DataSource, Throwable, List[User]]
+//    def findByLastName(lastName: String): ZIO[DataSource, Throwable, List[User]]
+    def findByLastName(lastName: String): ZIO[DataSource, Throwable, List[UserDTO]]
     def addUserWithRole(user: User, roleCode: RoleCode): ZIO[DataSource, Throwable, Unit]
     def listUsersDTO(): ZIO[DataSource, Throwable, List[UserDTO]]
     def listUsersWithRole(roleCode: RoleCode): ZIO[DataSource, Throwable, List[UserDTO]]
@@ -47,7 +49,7 @@ object UserService {
   def delete(user: User): ZIO[UserService & DataSource, Throwable, Long] =
     ZIO.serviceWithZIO[UserService](_.delete(user))
 
-  def findByLastName(lastName: String): ZIO[UserService & DataSource, Throwable, List[User]] =
+  def findByLastName(lastName: String): ZIO[UserService & DataSource, Throwable, List[UserDTO]] =
     ZIO.serviceWithZIO[UserService](_.findByLastName(lastName))
 
   def addUserWithRole(
@@ -62,7 +64,13 @@ object UserService {
   def listUsersWithRole(roleCode: RoleCode): ZIO[UserService & DataSource, Throwable, List[UserDTO]] =
     ZIO.serviceWithZIO[UserService](_.listUsersWithRole(roleCode))
 
-  final class Impl(userRepo: UserRepository.Service) extends Service {
+  def findWithRoles(id: String): ZIO[ServiceImpl & DataSource, Throwable, Option[UserDTO]] =
+    ZIO.serviceWithZIO[ServiceImpl](_.findWithRoles(id))
+
+  def assignRole(id: String, roleCode: RoleCode): ZIO[UserService.ServiceImpl & DataSource, Throwable, Unit] =
+    ZIO.serviceWithZIO[UserService.ServiceImpl](_.assignRole(id, roleCode))
+
+  final class ServiceImpl(userRepo: UserRepository.Service) extends Service {
 
     private val ctx = db.Ctx
 
@@ -84,8 +92,13 @@ object UserService {
     override def delete(user: User): ZIO[DataSource, Throwable, Long] =
       userRepo.deleteUser(user).as(1L)
 
-    override def findByLastName(lastName: String): ZIO[DataSource, Throwable, List[User]] =
-      userRepo.findByLastName(lastName)
+    override def findByLastName(lastName: String): ZIO[DataSource, Throwable, List[UserDTO]] =
+      for {
+        users <- userRepo.findByLastName(lastName)
+        dtos  <- ZIO.foreach(users) { u =>
+          userRepo.userRoles(u.typedId).map(roles => UserDTO(u, roles.toSet))
+        }
+      } yield dtos
 
     // addUserWithRole создаёт пользователя сам: отдельный createUsers перед ним не нужен и пользователь не должен существовать
     override def addUserWithRole(
@@ -121,10 +134,23 @@ object UserService {
           userRepo.userRoles(u.typedId).map(roles => UserDTO(u, roles.toSet))
         }
       } yield dtos
+
+    def findWithRoles(id: String): ZIO[DataSource, Throwable, Option[UserDTO]] =
+      for {
+        maybeUser <- userRepo.findUser(UserId(id))
+        roles     <- maybeUser match {
+          case Some(u) => userRepo.userRoles(u.typedId).map(_.toSet)
+          case None    => ZIO.succeed(Set.empty[Role])
+        }
+      } yield maybeUser.map(UserDTO(_, roles))
+
+    def assignRole(id: String, roleCode: RoleCode): ZIO[DataSource, Throwable, Unit] =
+      userRepo.insertRoleToUser(roleCode, UserId(id))
   }
 
-  val live: ZLayer[UserRepository.Service, Nothing, Service] =
+  val live: ZLayer[UserRepository.Service, Nothing, ServiceImpl] =
     ZLayer.fromZIO {
-      ZIO.service[UserRepository.Service].map(new Impl(_))
+      ZIO.service[UserRepository.Service].map(new ServiceImpl(_))
     }
+
 }
