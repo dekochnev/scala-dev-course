@@ -30,7 +30,7 @@ object App:
       UserRepository.live,
     )*/
 
-  val server: ZIO[Any, Throwable, List[User]] =
+/*  val server: ZIO[Any, Throwable, List[User]] =
     ZIO.serviceWithZIO[UserRepository.Service] { repo =>
         LiquibaseService.migrate *> repo.list()
       }
@@ -38,5 +38,17 @@ object App:
       .provide(
         Configuration.live,
         zioDS,
+        LiquibaseService.layer,
+        UserRepository.live,
+        UserService.live
+      )*/
+
+  val server: ZIO[Any, Throwable, List[User]] =
+    ZIO.serviceWithZIO[UserRepository.Service](_.list())
+      .debug("users")
+      .provide(
+        Configuration.live,
+        zioDS,
+        migration,
         UserRepository.live
       )

@@ -56,7 +56,17 @@ object LiquibaseService {
       } yield ()
     }
 
+  def truncateTables: RIO[DataSource, Unit] =
+    ZIO.serviceWith[DataSource] { ds =>
+      val conn = ds.getConnection()
+      try {
+        val st = conn.createStatement()
+        try st.executeUpdate("TRUNCATE TABLE users_to_roles, users, roles CASCADE")
+        finally st.close()
+      } finally conn.close()
+    }
+
   // Слой-миграция: выполняется один раз при старте, до первых запросов.
-  val layer: ZLayer[Configuration & DataSource, Throwable, Unit] =
+  val live: ZLayer[Configuration & DataSource, Throwable, Unit] =
     ZLayer(migrate)
 }

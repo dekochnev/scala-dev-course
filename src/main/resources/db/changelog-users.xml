@@ -16,6 +16,13 @@
         </createTable>
     </changeSet>
 
+    <changeSet id="seed-roles" author="you">
+        <insert tableName="roles">
+            <column name="code" value="manager"/>
+            <column name="name" value="Manager"/>
+        </insert>
+    </changeSet>
+
     <changeSet id="002-create-users" author="you">
         <createTable tableName="users">
             <column name="id" type="varchar(36)">

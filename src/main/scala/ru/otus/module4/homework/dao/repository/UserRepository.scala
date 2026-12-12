@@ -35,54 +35,58 @@ object UserRepository {
   }
 
   final class ServiceImpl extends Service {
+    inline def userToRoleSchema =
+      querySchema[UserToRole](
+        "users_to_roles",
+        _.roleId -> "role_code"
+      )
 
-    override def findUser(userId: UserId): QIO[Option[User]] =
+    def findUser(userId: UserId): QIO[Option[User]] =
       run(query[User].filter(u => u.id == lift(userId.id))).map(_.headOption)
 
-    override def createUser(user: User): QIO[User] =
+    def createUser(user: User): QIO[User] =
       run(query[User].insertValue(lift(user))).map(_ => user)
 
-    override def createUsers(users: List[User]): QIO[List[User]] =
-      run(liftQuery(users).foreach(u => query[User].insertValue(u))).map(_ => users)
+    def createUsers(users: List[User]): QIO[List[User]] =
+      run(liftQuery(users).foreach(u => query[User].insertValue(u))).as(users)
 
-    override def updateUser(user: User): QIO[Unit] =
+    def updateUser(user: User): QIO[Unit] =
       run(query[User].filter(u => u.id == lift(user.id)).updateValue(lift(user))).unit
 
-    override def deleteUser(user: User): QIO[Unit] =
+    def deleteUser(user: User): QIO[Unit] =
       run(query[User].filter(u => u.id == lift(user.id)).delete).unit
 
-    override def findByLastName(lastName: String): QIO[List[User]] =
+    def findByLastName(lastName: String): QIO[List[User]] =
       run(query[User].filter(u => u.lastName == lift(lastName)))
 
-    override def list(): QIO[List[User]] =
+    def list(): QIO[List[User]] =
       run(query[User])
 
-    override def userRoles(userId: UserId): QIO[List[Role]] =
+    def userRoles(userId: UserId): QIO[List[Role]] =
       run {
-        for {
-          utr <- query[UserToRole] if utr.userId == lift(userId.id)
-          role <- query[Role] if role.code == utr.roleId
-        } yield role
+        query[Role]
+          .join(userToRoleSchema)
+          .on((r, ur) => ur.roleId == r.code && ur.userId == lift(userId.id))
+          .map { case (r, _) => r }
       }
 
-    override def insertRoleToUser(roleCode: RoleCode, userId: UserId): QIO[Unit] =
+    def insertRoleToUser(roleCode: RoleCode, userId: UserId): QIO[Unit] =
       run {
-        query[UserToRole].insertValue(
-          UserToRole(roleId = lift(roleCode.code), userId = lift(userId.id))
-        )
+        userToRoleSchema
+          .insertValue(lift(UserToRole(roleCode.code, userId.id)))
       }.unit
 
-    override def listUsersWithRole(roleCode: RoleCode): QIO[List[User]] =
+    def listUsersWithRole(roleCode: RoleCode): QIO[List[User]] =
       run {
-        for {
-          role <- query[Role] if role.code == lift(roleCode.code)
-          utr <- query[UserToRole] if utr.roleId == role.code
-          user <- query[User] if user.id == utr.userId
-        } yield user
+        query[User]
+          .join(userToRoleSchema)
+          .on((u, ur) => u.id == ur.userId && ur.roleId == lift(roleCode.code))
+          .map { case (u, _) => u }
       }
 
-    override def findRoleByCode(roleCode: RoleCode): QIO[Option[Role]] =
+    def findRoleByCode(roleCode: RoleCode): QIO[Option[Role]] =
       run(query[Role].filter(r => r.code == lift(roleCode.code))).map(_.headOption)
+
   }
 
   val live: ULayer[Service] =

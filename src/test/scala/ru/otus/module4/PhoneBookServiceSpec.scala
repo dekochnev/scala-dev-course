@@ -21,7 +21,6 @@ object PhoneBookServiceSpec extends ZIOSpecDefault {
       address = "ул. Печёрская, 4"
     )
 
-  // ЕДИНЫЙ слой подготовки: миграция + чистка.
   private val prepareDb: ZLayer[PhoneBookService.Service & Config & DataSource, Throwable, Unit] =
     ZLayer.fromZIO {
       for {

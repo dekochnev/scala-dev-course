@@ -13,9 +13,11 @@ addCommandAlias("runUsers",
 addCommandAlias("runPhoneBook",
   """set Compile / run / javaOptions -= "-Dconfig.resource=application-users.conf"; set Compile / run / javaOptions += "-Dconfig.resource=application-phonebook.conf"; runMain ru.otus.module4.phoneBook.Main""")
 
+
 Test / fork := true
 Test / javaOptions ++= Seq(
-  "-Dconfig.resource=application-phonebook.conf",
+  // "-Dconfig.resource=application-phonebook.conf",
+  "-Dconfig.resource=application-users.conf",
   "-Dliquibase.duplicateFileMode=WARN"
 )
 
