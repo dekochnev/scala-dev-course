@@ -3,6 +3,7 @@ ThisBuild / scalaVersion := "3.9.0"
 Compile / run / fork := true
 Compile / run / connectInput := true
 Compile / run / javaOptions ++= Seq(
+  "-Dconfig.resource=application-users.conf",
   "-Dliquibase.duplicateFileMode=WARN"
 )
 
