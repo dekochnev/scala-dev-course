@@ -95,13 +95,13 @@ object UserService {
     override def delete(user: User): ZIO[DataSource, Throwable, Long] =
       userRepo.deleteUser(user).as(1L)
 
-    override def findByLastName(lastName: String): ZIO[DataSource, Throwable, List[UserDTO]] =
+    /*override def findByLastName(lastName: String): ZIO[DataSource, Throwable, List[UserDTO]] =
       for {
         users <- userRepo.findByLastName(lastName)
         dtos  <- ZIO.foreach(users) { u =>
           userRepo.userRoles(u.typedId).map(roles => UserDTO(u, roles.toSet))
         }
-      } yield dtos
+      } yield dtos*/
 
     // addUserWithRole создаёт пользователя сам: отдельный createUsers перед ним не нужен и пользователь не должен существовать
     override def addUserWithRole(
@@ -120,15 +120,15 @@ object UserService {
       }
     }
 
-    override def listUsersDTO(): ZIO[DataSource, Throwable, List[UserDTO]] =
+    /*override def listUsersDTO(): ZIO[DataSource, Throwable, List[UserDTO]] =
       for {
         users <- userRepo.list()
         dtos  <- ZIO.foreach(users) { u =>
           userRepo.userRoles(u.typedId).map(roles => UserDTO(u, roles.toSet))
         }
-      } yield dtos
+      } yield dtos*/
 
-    override def listUsersWithRole(
+/*    override def listUsersWithRole(
                                     roleCode: RoleCode
                                   ): ZIO[DataSource, Throwable, List[UserDTO]] =
       for {
@@ -136,19 +136,50 @@ object UserService {
         dtos  <- ZIO.foreach(users) { u =>
           userRepo.userRoles(u.typedId).map(roles => UserDTO(u, roles.toSet))
         }
-      } yield dtos
+      } yield dtos*/
 
-    def findWithRoles(id: String): ZIO[DataSource, Throwable, Option[UserDTO]] =
+    /*def findWithRoles(id: String): ZIO[DataSource, Throwable, Option[UserDTO]] =
       for {
         maybeUser <- userRepo.findUser(UserId(id))
         roles     <- maybeUser match {
           case Some(u) => userRepo.userRoles(u.typedId).map(_.toSet)
           case None    => ZIO.succeed(Set.empty[Role])
         }
-      } yield maybeUser.map(UserDTO(_, roles))
+      } yield maybeUser.map(UserDTO(_, roles))*/
 
     def assignRole(id: String, roleCode: RoleCode): ZIO[DataSource, Throwable, Unit] =
       userRepo.insertRoleToUser(roleCode, UserId(id))
+
+    // Группировка строк "пользователь + роль" в DTO. LinkedHashMap сохраняет порядок.
+    private def groupByUser(rows: List[(User, Option[Role])]): List[UserDTO] = {
+      // здесь локальная мутация не нарушает ссылочной прозрачности
+      val acc = scala.collection.mutable.LinkedHashMap.empty[UserId, (User, Set[Role])]
+      rows.foreach { case (u, roleOpt) =>
+        val (_, roles) = acc.getOrElse(u.typedId, (u, Set.empty[Role]))
+        acc(u.typedId) = (u, roleOpt.fold(roles)(roles + _))
+      }
+      // берём значения словаря (каждый юзер ровно один раз) и заворачиваем в DTO
+      acc.values.toList.map { case (u, roles) => UserDTO(u, roles) }
+    }
+    /*   На входе:                На выходе:
+       (Иванов, Some(Admin))    UserDTO(Иванов, Set(Admin, User))
+       (Иванов, Some(User))     UserDTO(Петров, Set())
+       (Петров, None)
+    */
+
+    override def listUsersDTO(): ZIO[DataSource, Throwable, List[UserDTO]] =
+      userRepo.listUsersWithRoles().map(groupByUser)
+
+    override def findByLastName(lastName: String): ZIO[DataSource, Throwable, List[UserDTO]] =
+      userRepo.findByLastNameWithRoles(lastName).map(groupByUser)
+
+    override def listUsersWithRole(roleCode: RoleCode): ZIO[DataSource, Throwable, List[UserDTO]] =
+      userRepo.listByRoleWithRoles(roleCode).map(groupByUser)
+
+    override def findWithRoles(id: String): ZIO[DataSource, Throwable, Option[UserDTO]] =
+      userRepo.findUserWithRoles(UserId(id)).map { rows =>
+        rows.headOption.map { case (u, _) => UserDTO(u, rows.flatMap(_._2).toSet) }
+      }
   }
 
   val live: ZLayer[UserRepository.Service, Nothing, ServiceImpl] =

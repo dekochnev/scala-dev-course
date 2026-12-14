@@ -7,8 +7,6 @@ import ru.otus.module4.homework.db
 import ru.otus.module4.homework.services.UserService.UserNotFound
 import zio.*
 
-import java.sql.SQLException
-
 inline given userMeta: SchemaMeta[User] =
   schemaMeta[User]("users")   // колонки строятся через Ctx по стратегии SnakeCase
 
@@ -20,6 +18,9 @@ inline given userToRoleMeta: SchemaMeta[UserToRole] =
 
 object UserRepository {
   import db.Ctx.*
+
+  // кортеж, а не case class т.к. Quill декодирует его без дополнительного маппинга
+  type UserWithRole = (User, Option[Role])
 
   type UserRepository = Service
 
@@ -33,8 +34,12 @@ object UserRepository {
     def list(): QIO[List[User]]
     def userRoles(userId: UserId): QIO[List[Role]]
     def insertRoleToUser(roleCode: RoleCode, userId: UserId): QIO[Unit]
-    def listUsersWithRole(roleCode: RoleCode): QIO[List[User]]
+    // def listUsersWithRole(roleCode: RoleCode): QIO[List[User]]
     def findRoleByCode(roleCode: RoleCode): QIO[Option[Role]]
+    def listUsersWithRoles(): QIO[List[UserWithRole]]
+    def findByLastNameWithRoles(lastName: String): QIO[List[UserWithRole]]
+    def listByRoleWithRoles(roleCode: RoleCode): QIO[List[UserWithRole]]
+    def findUserWithRoles(userId: UserId): QIO[List[UserWithRole]]
   }
 
   final class ServiceImpl extends Service {
@@ -85,17 +90,71 @@ object UserRepository {
           .insertValue(lift(UserToRole(roleCode.code, userId.id)))
       }.unit
 
+    /* // пока не используется
     def listUsersWithRole(roleCode: RoleCode): QIO[List[User]] =
       run {
         query[User]
           .join(userToRoleSchema)
           .on((u, ur) => u.id == ur.userId && ur.roleId == lift(roleCode.code))
           .map { case (u, _) => u }
-      }
+      }*/
 
     def findRoleByCode(roleCode: RoleCode): QIO[Option[Role]] =
       run(query[Role].filter(r => r.code == lift(roleCode.code))).map(_.headOption)
 
+    // Метод должен вернуть: пользователей, у которых есть роль X, и при этом все роли каждого из них.
+    // Возвращаются все пары (User, Role) для тех пользователей, у которых роль X встречается хотя бы один раз.
+    def listUsersWithRoles(): QIO[List[UserWithRole]] =
+      run {
+        query[User]
+          .leftJoin(userToRoleSchema).on((u, ur) => u.id == ur.userId)
+          .leftJoin(query[Role]).on { case ((u, ur), r) =>
+            ur.map(_.roleId).exists(_ == r.code)
+          }
+          .map { case ((u, _), r) => (u, r) }
+      }
+
+    def findByLastNameWithRoles(lastName: String): QIO[List[UserWithRole]] =
+      run {
+        query[User]
+          .filter(u => u.lastName == lift(lastName))
+          .leftJoin(userToRoleSchema).on((u, ur) => u.id == ur.userId)
+          .leftJoin(query[Role]).on { case ((u, ur), r) =>
+            ur.map(_.roleId).exists(_ == r.code)
+          }
+          .map { case ((u, _), r) => (u, r) }
+      }
+
+    // Пользователи с заданной ролью + все их роли. Внутренних join'ов достаточно:
+    // у каждого попавшего в выборку минимум одна роль уже есть (та самая).
+    def listByRoleWithRoles(roleCode: RoleCode): QIO[List[UserWithRole]] =
+      run {
+        for {
+          u <- query[User]
+          urFl <- userToRoleSchema if urFl.userId == u.id && urFl.roleId == lift(roleCode.code)
+          ur <- userToRoleSchema if ur.userId == u.id
+          r <- query[Role] if r.code == ur.roleId
+        } yield (u, r)
+      }.map(_.map { case (u, r) => (u, Some(r): Option[Role]) })
+
+    // Один пользователь + его роли одним запросом — для findWithRoles в сервисе
+    def findUserWithRoles(userId: UserId): QIO[List[UserWithRole]] =
+      run {
+        query[User]
+          .filter(u => u.id == lift(userId.id))
+          .leftJoin(userToRoleSchema).on((u, ur) => u.id == ur.userId)
+          .leftJoin(query[Role]).on { case ((u, ur), r) =>
+            ur.map(_.roleId).exists(_ == r.code)
+          }
+          .map { case ((u, _), r) => (u, r) }
+      }
+      /* аналогичный SQL (должен сгенерироваться в результате)
+      SELECT u.*, r.code
+      FROM users u
+      LEFT JOIN users_to_roles ur ON ur.user_id = u.id
+      LEFT JOIN roles r ON ur.role_code = r.code
+      WHERE u.id = ?
+      * */
   }
 
   val live: ULayer[Service] =

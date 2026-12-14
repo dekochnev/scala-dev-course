@@ -57,9 +57,9 @@ object UserServiceSpec extends ZIOSpecDefault {
     test("add user with role")(
       for {
         userService <- ZIO.service[UserService]
-        _           <- userService.addUserWithRole(users.head, Manager)
-        result      <- userService.listUsersDTO()
-        target      = result.find(_.user.id == users.head.id)
+        _ <- userService.addUserWithRole(users.head, Manager)
+        result <- userService.listUsersDTO()
+        target = result.find(_.user.id == users.head.id)
       } yield assertTrue(
         target.isDefined && target.get.user == users.head && target.get.roles == Set(ManagerRole)
       )

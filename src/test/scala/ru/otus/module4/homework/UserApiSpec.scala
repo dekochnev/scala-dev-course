@@ -58,8 +58,8 @@ object UserApiSpec extends ZIOSpecDefault {
 
   // ---- Данные и DTO ----
 
-  private val stamp    = Instant.now().getEpochSecond
-  private val lastName = s"Иванов$stamp"  // уникальная фамилия прогона — аналог LAST_NAME=$(date +%s)
+  private val stamp = Instant.now().getEpochSecond.toString.takeRight(6)
+  private val lastName = s"Иванов$stamp"
 
   private val createUserBody = s"""{"firstName":"Иван","lastName":"$lastName","age":30}"""
   private val updateUserBody = s"""{"firstName":"Иван","lastName":"$lastName","age":31}"""
@@ -115,7 +115,7 @@ object UserApiSpec extends ZIOSpecDefault {
       stateLayer
     )
 
-  // ---- Тесты (как повторяют тесты скрипта на bash/curl) ----
+  // ---- Тесты (повторяют тесты скрипта на bash/curl) ----
 
   override def spec: Spec[Any, Any] =
     suite("UserApiSpec")(
