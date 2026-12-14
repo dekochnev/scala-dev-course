@@ -27,7 +27,7 @@ object UserAPI {
   private def badRequest(message: String): Response =
     jsonResponse(Map("error" -> message).asJson.noSpaces, Status.BadRequest)
 
-  val api: Routes[UserService.ServiceImpl & DataSource, Response] =
+  val api: Routes[UserService.Service & DataSource, Response] =
     Routes(
       // GET /user — список всех пользователей с ролями
       Method.GET / "user" -> handler { (_: Request) =>

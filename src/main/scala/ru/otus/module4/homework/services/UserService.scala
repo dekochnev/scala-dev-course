@@ -27,6 +27,9 @@ object UserService {
     def addUserWithRole(user: User, roleCode: RoleCode): ZIO[DataSource, Throwable, Unit]
     def listUsersDTO(): ZIO[DataSource, Throwable, List[UserDTO]]
     def listUsersWithRole(roleCode: RoleCode): ZIO[DataSource, Throwable, List[UserDTO]]
+
+    def findWithRoles(id: String): ZIO[DataSource, Throwable, Option[UserDTO]]
+    def assignRole(id: String, roleCode: RoleCode): ZIO[DataSource, Throwable, Unit]
   }
 
   // аксессоры для API-слоя — DataSource в требованиях
@@ -63,11 +66,12 @@ object UserService {
   def listUsersWithRole(roleCode: RoleCode): ZIO[UserService & DataSource, Throwable, List[UserDTO]] =
     ZIO.serviceWithZIO[UserService](_.listUsersWithRole(roleCode))
 
-  def findWithRoles(id: String): ZIO[ServiceImpl & DataSource, Throwable, Option[UserDTO]] =
-    ZIO.serviceWithZIO[ServiceImpl](_.findWithRoles(id))
+  def findWithRoles(id: String): ZIO[UserService & DataSource, Throwable, Option[UserDTO]] =
+    ZIO.serviceWithZIO[UserService](_.findWithRoles(id))
 
-  def assignRole(id: String, roleCode: RoleCode): ZIO[UserService.ServiceImpl & DataSource, Throwable, Unit] =
-    ZIO.serviceWithZIO[UserService.ServiceImpl](_.assignRole(id, roleCode))
+  def assignRole(id: String, roleCode: RoleCode): ZIO[UserService & DataSource, Throwable, Unit] =
+    ZIO.serviceWithZIO[UserService](_.assignRole(id, roleCode))
+
 
   final class ServiceImpl(userRepo: UserRepository.Service) extends Service {
 
