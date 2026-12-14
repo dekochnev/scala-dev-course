@@ -1,4 +1,4 @@
-package ru.otus.module4
+package ru.otus.module4.phoneBook
 
 import ru.otus.module4.phoneBook.configuration.{Config, Configuration}
 import ru.otus.module4.phoneBook.dao.repositories.{AddressRepository, PhoneRecordRepository}
@@ -21,7 +21,6 @@ object PhoneBookServiceSpec extends ZIOSpecDefault {
       address = "ул. Печёрская, 4"
     )
 
-  // ЕДИНЫЙ слой подготовки: миграция + чистка.
   private val prepareDb: ZLayer[PhoneBookService.Service & Config & DataSource, Throwable, Unit] =
     ZLayer.fromZIO {
       for {

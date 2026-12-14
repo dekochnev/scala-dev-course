@@ -7,9 +7,9 @@
 set -u
 
 BASE_URL="${BASE_URL:-http://localhost:8080}"
-PHONE_NUMBERS="7$(date +%s)"
+PHONE_NUMBERS="7$(date +%s)"  # генерируем "случайный" номер
 PREF="+"
-ENC_PREF="%2B"
+ENC_PREF="%2B"  # для URL нужно кодировать символы (не цифры)
 PHONE="${PREF}${PHONE_NUMBERS}"
 ENCODED_PHONE="${ENC_PREF}${PHONE_NUMBERS}"
 ID=""
@@ -18,8 +18,8 @@ passed=0
 failed=0
 
 # ─── Предупреждение перед запуском ───────────────────────
-printf 'Тестируем на рабочей базе (%s) (Y/N)? ' "$BASE_URL"
 ANSWER='Y'
+#printf 'Тестируем на рабочей базе (%s) (Y/N)? ' "$BASE_URL"
 #read -r ANSWER
 case "$ANSWER" in
   [yY]|[yY][eE][sS])
